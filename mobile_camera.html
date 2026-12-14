@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GramVision AI - Mobile Camera Streamer</title>
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text-light: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        header {
+            text-align: center;
+            padding: 12px 0 8px 0;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #38bdf8;
+        }
+
+        header p {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            flex: 1;
+            background: #000;
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            border: 1px solid #334155;
+            min-height: 380px;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .hud-overlay {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .badge {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(8px);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #94a3b8;
+        }
+
+        .status-dot.active {
+            background-color: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(1.15);
+            }
+        }
+
+        .controls {
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: #ffffff;
+            display: none;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .info-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-top: 10px;
+            font-size: 0.8rem;
+            border: 1px solid #334155;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .info-card strong {
+            color: #e2e8f0;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>GramVision AI</h1>
+        <p>Gram Panchayat Infrastructure Inspection</p>
+    </header>
+
+    <div class="video-container">
+        <video id="liveVideo" autoplay playsinline muted></video>
+        <div class="hud-overlay">
+            <div class="badge">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Camera Standby</span>
+            </div>
+            <div class="badge" id="sessionBadge">Session: Ready</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="startBtn" class="btn btn-start" onclick="startStreaming()">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"></polygon>
+            </svg>
+            Start Inspection Stream
+        </button>
+        <button id="stopBtn" class="btn btn-stop" onclick="stopStreaming()">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"></rect>
+            </svg>
+            Stop Inspection
+        </button>
+    </div>
+
+    <div class="info-card">
+        <strong>Hardware Note:</strong> Using Smartphone Rear Sensor as Wireless Live Camera. Keep camera focused on
+        road surface and roadside pathways for real-time AI damage detection.
+    </div>
+
+    <script>
+        let peerConnection = null;
+        let localStream = null;
+        let currentSessionId = "GP-" + Math.floor(100000 + Math.random() * 900000);
+
+        const videoEl = document.getElementById("liveVideo");
+        const startBtn = document.getElementById("startBtn");
+        const stopBtn = document.getElementById("stopBtn");
+        const statusText = document.getElementById("statusText");
+        const statusDot = document.getElementById("statusDot");
+        const sessionBadge = document.getElementById("sessionBadge");
+
+        async function startStreaming() {
+            try {
+                statusText.innerText = "Accessing Rear Camera...";
+                sessionBadge.innerText = currentSessionId;
+
+                // 1. Request HD stream from Rear Smartphone Camera
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: "environment" },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        frameRate: { ideal: 20 }
+                    },
+                    audio: false
+                });
+
+                videoEl.srcObject = localStream;
+                statusText.innerText = "Connecting to Laptop...";
+
+                // 2. Initialize WebRTC Peer Connection
+                peerConnection = new RTCPeerConnection({
+                    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+                });
+
+                // Attach video tracks
+                localStream.getTracks().forEach(track => {
+                    peerConnection.addTrack(track, localStream);
+                });
+
+                // 3. Create SDP Offer
+                const offer = await peerConnection.createOffer();
+                await peerConnection.setLocalDescription(offer);
+
+                // Wait for ICE gathering to complete before sending SDP
+                await new Promise(resolve => {
+                    if (peerConnection.iceGatheringState === "complete") {
+                        resolve();
+                    } else {
+                        function checkState() {
+                            if (peerConnection.iceGatheringState === "complete") {
+                                peerConnection.removeEventListener("icegatheringstatechange", checkState);
+                                resolve();
+                            }
+                        }
+                        peerConnection.addEventListener("icegatheringstatechange", checkState);
+                    }
+                });
+
+                // 4. Send SDP Offer to Laptop Backend
+                const response = await fetch("/offer", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        sdp: peerConnection.localDescription.sdp,
+                        type: peerConnection.localDescription.type,
+                        session_id: currentSessionId
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error("Laptop server rejected WebRTC offer.");
+                }
+
+                // 5. Apply SDP Answer from Laptop
+                const answer = await response.json();
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+
+                // 6. Update UI to Live State
+                statusText.innerText = "Live AI Stream Active";
+                statusDot.classList.add("active");
+                startBtn.style.display = "none";
+                stopBtn.style.display = "flex";
+
+            } catch (err) {
+                console.error("WebRTC Error:", err);
+                statusText.innerText = "Connection Failed";
+                alert("Camera Access / Connection Error: " + err.message + "\n\nTip: If accessing over HTTPS with self-signed certificate, tap 'Advanced' -> 'Proceed to site' in Chrome.");
+            }
+        }
+
+        function stopStreaming() {
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            videoEl.srcObject = null;
+            statusText.innerText = "Camera Standby";
+            statusDot.classList.remove("active");
+            startBtn.style.display = "flex";
+            stopBtn.style.display = "none";
+            currentSessionId = "GP-" + Math.floor(100000 + Math.random() * 900000);
+        }
+    </script>
+</body>
+
+</html>

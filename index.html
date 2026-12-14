@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GramVision AI — Enterprise Infrastructure Inspection Console</title>
+    <style>
+        :root {
+            --bg-base: #070b14;
+            --bg-card: rgba(15, 23, 42, 0.78);
+            --bg-card-hover: rgba(22, 34, 61, 0.9);
+            --border-dim: rgba(255, 255, 255, 0.08);
+            --border-glow: rgba(0, 229, 255, 0.4);
+
+            --cyan-bright: #00e5ff;
+            --cyan-glow: rgba(0, 229, 255, 0.35);
+            --blue-accent: #3b82f6;
+            --emerald-bright: #10b981;
+            --emerald-glow: rgba(16, 185, 129, 0.3);
+            --amber-bright: #f59e0b;
+            --amber-glow: rgba(245, 158, 11, 0.3);
+            --rose-bright: #ff3366;
+            --rose-glow: rgba(255, 51, 102, 0.35);
+
+            --text-pure: #ffffff;
+            --text-subtle: #cbd5e1;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(0, 229, 255, 0.08) 0%, transparent 35%),
+                radial-gradient(circle at 90% 90%, rgba(99, 102, 241, 0.09) 0%, transparent 40%),
+                linear-gradient(180deg, rgba(7, 11, 20, 0.95) 0%, rgba(10, 15, 30, 0.98) 100%);
+            color: var(--text-subtle);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            letter-spacing: -0.01em;
+        }
+
+        /* 1. TOP APEX NAVIGATION BAR */
+        header {
+            background: rgba(10, 16, 30, 0.88);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-dim);
+            height: 56px;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            z-index: 100;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #0284c7 0%, #00e5ff 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #000;
+            font-weight: 900;
+            font-size: 0.9rem;
+            box-shadow: 0 0 15px var(--cyan-glow);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .brand-container:hover .brand-logo-icon {
+            transform: scale(1.08) rotate(3deg);
+        }
+
+        .brand-title-wrap h1 {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--text-pure);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .edition-badge {
+            background: rgba(0, 229, 255, 0.12);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            color: var(--cyan-bright);
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 12px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .brand-title-wrap p {
+            font-size: 0.68rem;
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+
+        .telemetry-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            color: var(--amber-bright);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            transition: all 0.3s ease;
+        }
+
+        .radar-beacon {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--amber-bright);
+            box-shadow: 0 0 8px var(--amber-bright);
+            transition: all 0.3s ease;
+        }
+
+        .clock-display {
+            font-family: "SF Mono", Consolas, monospace;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-dim);
+            padding: 5px 12px;
+            border-radius: 8px;
+        }
+
+        /* 2. CONSOLE LAYOUT */
+        .workspace {
+            flex: 1;
+            padding: 12px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        /* 3. KPI CARDS ROW */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-dim);
+            border-radius: 12px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .kpi-card::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: transparent;
+            transition: background 0.25s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            background: var(--bg-card-hover);
+        }
+
+        .kpi-total:hover {
+            border-color: rgba(0, 229, 255, 0.5);
+            box-shadow: 0 8px 24px -6px var(--cyan-glow);
+        }
+
+        .kpi-total:hover::after {
+            background: var(--cyan-bright);
+        }
+
+        .kpi-crit:hover {
+            border-color: rgba(255, 51, 102, 0.5);
+            box-shadow: 0 8px 24px -6px var(--rose-glow);
+        }
+
+        .kpi-crit:hover::after {
+            background: var(--rose-bright);
+        }
+
+        .kpi-mod:hover {
+            border-color: rgba(245, 158, 11, 0.5);
+            box-shadow: 0 8px 24px -6px var(--amber-glow);
+        }
+
+        .kpi-mod:hover::after {
+            background: var(--amber-bright);
+        }
+
+        .kpi-min:hover {
+            border-color: rgba(16, 185, 129, 0.5);
+            box-shadow: 0 8px 24px -6px var(--emerald-glow);
+        }
+
+        .kpi-min:hover::after {
+            background: var(--emerald-bright);
+        }
+
+        .kpi-meta h4 {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-meta .counter-val {
+            font-size: 1.7rem;
+            font-weight: 900;
+            color: var(--text-pure);
+            line-height: 1.15;
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-icon-bubble {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+
+        .kpi-card:hover .kpi-icon-bubble {
+            transform: scale(1.1);
+        }
+
+        .kpi-total .kpi-icon-bubble {
+            background: rgba(0, 229, 255, 0.12);
+            color: var(--cyan-bright);
+        }
+
+        .kpi-crit .kpi-icon-bubble {
+            background: rgba(255, 51, 102, 0.12);
+            color: var(--rose-bright);
+        }
+
+        .kpi-mod .kpi-icon-bubble {
+            background: rgba(245, 158, 11, 0.12);
+            color: var(--amber-bright);
+        }
+
+        .kpi-min .kpi-icon-bubble {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--emerald-bright);
+        }
+
+        /* 4. WORKSPACE TIERS */
+        .viewport-grid {
+            display: grid;
+            grid-template-columns: 2.85fr 1fr;
+            gap: 12px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .panel-box {
+            background: var(--bg-card);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-dim);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            transition: border-color 0.2s ease;
+        }
+
+        .panel-box:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .panel-header {
+            height: 40px;
+            padding: 0 16px;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid var(--border-dim);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--text-pure);
+            letter-spacing: 0.4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+        }
+
+        /* 5. TACTICAL VIDEO BAY & ANIMATED SCANNER */
+        .video-canvas {
+            position: relative;
+            flex: 1;
+            background: #03060f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        #aiStream {
+            width: 100%;
+            height: 100%;
+            max-height: 50vh;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* AI Laser Scanning Bar */
+        .laser-scan-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent 0%, var(--cyan-bright) 50%, transparent 100%);
+            box-shadow: 0 0 12px var(--cyan-bright);
+            opacity: 0.7;
+            pointer-events: none;
+            display: none;
+            /* Only visible when camera streams */
+            animation: laser-sweep 3s ease-in-out infinite alternate;
+            z-index: 5;
+        }
+
+        @keyframes laser-sweep {
+            0% {
+                top: 6%;
+            }
+
+            100% {
+                top: 94%;
+            }
+        }
+
+        /* Tactical HUD overlay */
+        .hud-overlay {
+            position: absolute;
+            inset: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-top-strip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .hud-chips {
+            display: flex;
+            gap: 6px;
+        }
+
+        .hud-badge {
+            background: rgba(8, 12, 23, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            font-family: "SF Mono", Consolas, monospace;
+        }
+
+        .hud-badge b {
+            color: var(--cyan-bright);
+        }
+
+        .action-btn {
+            pointer-events: auto;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-pure);
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .action-btn:hover {
+            background: var(--cyan-bright);
+            color: #000;
+            border-color: var(--cyan-bright);
+            box-shadow: 0 0 15px var(--cyan-glow);
+            transform: translateY(-1px);
+        }
+
+        /* FULLSCREEN ROCK-SOLID RULES */
+        #videoCanvas:fullscreen,
+        #videoCanvas:-webkit-full-screen {
+            width: 100vw !important;
+            height: 100vh !important;
+            max-height: 100vh !important;
+            background: #000000 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+        #videoCanvas:fullscreen #aiStream,
+        #videoCanvas:-webkit-full-screen #aiStream {
+            width: 100vw !important;
+            height: 100vh !important;
+            max-height: 100vh !important;
+            object-fit: contain !important;
+        }
+
+        #videoCanvas:fullscreen .hud-overlay,
+        #videoCanvas:-webkit-full-screen .hud-overlay {
+            inset: 20px;
+        }
+
+        /* 6. DOCKING TERMINAL (RIGHT PANEL) */
+        .dock-content {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 12px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .qr-frame {
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 0 25px rgba(0, 229, 255, 0.25);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .qr-frame:hover {
+            transform: scale(1.05) rotate(-1deg);
+        }
+
+        .qr-frame img {
+            width: 130px;
+            height: 130px;
+            display: block;
+        }
+
+        .instruction-box {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            text-align: left;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-dim);
+            width: 100%;
+        }
+
+        .instruction-box b {
+            color: var(--cyan-bright);
+        }
+
+        .link-bar {
+            display: flex;
+            align-items: center;
+            background: rgba(7, 11, 20, 0.9);
+            border: 1px solid var(--border-dim);
+            border-radius: 8px;
+            padding: 4px 6px;
+            width: 100%;
+            gap: 6px;
+            transition: border-color 0.2s;
+        }
+
+        .link-bar:hover {
+            border-color: var(--border-glow);
+        }
+
+        .link-display {
+            font-family: "SF Mono", Consolas, monospace;
+            font-size: 0.68rem;
+            color: var(--cyan-bright);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+            padding-left: 4px;
+        }
+
+        .btn-copy-chip {
+            background: rgba(0, 229, 255, 0.15);
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            color: var(--cyan-bright);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-copy-chip:hover {
+            background: var(--cyan-bright);
+            color: #000;
+        }
+
+        /* 7. INTELLIGENCE AUDIT LOG SECTION */
+        .audit-panel {
+            flex-shrink: 0;
+            height: 200px;
+        }
+
+        .audit-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-input {
+            background: rgba(7, 11, 20, 0.8);
+            border: 1px solid var(--border-dim);
+            color: var(--text-pure);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            width: 140px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--cyan-bright);
+            box-shadow: 0 0 10px var(--cyan-glow);
+            width: 180px;
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-dim);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn:hover {
+            color: var(--text-pure);
+        }
+
+        .filter-btn.active {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+            color: var(--cyan-bright);
+        }
+
+        .btn-export {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--emerald-bright);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-export:hover {
+            background: var(--emerald-bright);
+            color: #000;
+        }
+
+        .table-wrap {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 160px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.78rem;
+        }
+
+        th {
+            background: rgba(10, 16, 30, 0.95);
+            position: sticky;
+            top: 0;
+            padding: 8px 14px;
+            text-align: left;
+            color: var(--text-dim);
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border-dim);
+            z-index: 5;
+        }
+
+        td {
+            padding: 6px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            vertical-align: middle;
+            transition: background 0.15s ease;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .thumb-box {
+            width: 44px;
+            height: 28px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 1px solid var(--border-dim);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .thumb-box:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 12px var(--cyan-glow);
+            border-color: var(--cyan-bright);
+        }
+
+        .badge-pill {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            display: inline-block;
+        }
+
+        .pill-crit {
+            background: rgba(255, 51, 102, 0.15);
+            color: #ff4d79;
+            border: 1px solid rgba(255, 51, 102, 0.4);
+        }
+
+        .pill-mod {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+        }
+
+        .pill-min {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+
+        .meter-bar {
+            width: 50px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 2px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        .meter-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #0284c7, #00e5ff);
+            border-radius: 2px;
+        }
+
+        /* 8. INSPECTOR LIGHTBOX MODAL */
+        .modal-shade {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 7, 18, 0.88);
+            backdrop-filter: blur(12px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-box {
+            background: #0d1424;
+            border: 1px solid var(--border-glow);
+            border-radius: 14px;
+            max-width: 800px;
+            width: 100%;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9);
+            transform: scale(0.98);
+            animation: popUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes popUp {
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .modal-header {
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--border-dim);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--cyan-bright);
+        }
+
+        .modal-body {
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-body img {
+            width: 100%;
+            max-height: 60vh;
+            object-fit: contain;
+            display: block;
+        }
+
+        .modal-footer {
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.02);
+            border-top: 1px solid var(--border-dim);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 1. APEX HEADER -->
+    <header>
+        <div class="brand-container">
+            <div class="brand-logo-icon">GV</div>
+            <div class="brand-title-wrap">
+                <h1>GramVision AI <span class="edition-badge">Enterprise v2.4</span></h1>
+                <p>Ministry of Panchayati Raj • Smart Village Infrastructure Mission</p>
+            </div>
+        </div>
+
+        <div class="telemetry-bar">
+            <div class="status-chip">
+                <span class="radar-beacon"></span>
+                <span>STANDBY — CAMERA OFFLINE</span>
+            </div>
+            <div class="clock-display" id="clockDisplay">00:00:00 IST</div>
+        </div>
+    </header>
+
+    <!-- 2. MAIN CONSOLE WORKSPACE -->
+    <main class="workspace">
+        <!-- 3. KPI METRIC CARDS -->
+        <div class="kpi-row">
+            <div class="kpi-card kpi-total">
+                <div class="kpi-meta">
+                    <h4>Total Hazards Logged</h4>
+                    <div class="counter-val" id="kpiTotal">0</div>
+                </div>
+                <div class="kpi-icon-bubble">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
+                        </path>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-crit">
+                <div class="kpi-meta">
+                    <h4>Critical Interventions</h4>
+                    <div class="counter-val" id="kpiCritical">0</div>
+                </div>
+                <div class="kpi-icon-bubble">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-mod">
+                <div class="kpi-meta">
+                    <h4>Scheduled Maintenance</h4>
+                    <div class="counter-val" id="kpiModerate">0</div>
+                </div>
+                <div class="kpi-icon-bubble">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z">
+                        </path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-min">
+                <div class="kpi-meta">
+                    <h4>Routine Monitoring</h4>
+                    <div class="counter-val" id="kpiMinor">0</div>
+                </div>
+                <div class="kpi-icon-bubble">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. VIEWPORT & DOCKING SPLIT -->
+        <div class="viewport-grid">
+            <!-- LEFT: TACTICAL COMPUTER VISION BAY -->
+            <div class="panel-box">
+                <div class="panel-header">
+                    <span class="panel-title">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z">
+                            </path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                        LIVE TELEMETRY & DAMAGE DETECTION
+                    </span>
+                    <button class="action-btn" id="btnFsToggle" onclick="toggleFullscreen()">
+                        <span id="fsIcon">⛶</span> <span id="fsLabel">Fullscreen</span>
+                    </button>
+                </div>
+
+                <div class="video-canvas" id="videoCanvas">
+                    <img id="aiStream" src="/video_feed" alt="Awaiting Smartphone WebRTC Stream...">
+                    <div class="laser-scan-line"></div>
+                    <div class="hud-overlay">
+                        <div class="hud-top-strip">
+                            <div class="hud-chips">
+                                <div class="hud-badge">STREAM <b>720p HD</b></div>
+                                <div class="hud-badge">ENGINE <b>YOLOv8 + ByteTrack</b></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: WIRELESS PAIRING DOCK -->
+            <div class="panel-box">
+                <div class="panel-header">
+                    <span class="panel-title">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                        </svg>
+                        WIRELESS CAMERA DOCK
+                    </span>
+                </div>
+                <div class="dock-content">
+                    <div class="qr-frame">
+                        <img src="{{ qr_code }}" alt="Scan with Android Camera">
+                    </div>
+                    <div class="instruction-box">
+                        1. Connect phone to <b>same network</b>.<br>
+                        2. Scan QR or copy link below in Chrome.<br>
+                        3. Grant Camera access & tap <b>Start Stream</b>.
+                    </div>
+                    <div class="link-bar">
+                        <span class="link-display" id="linkDisplay">{{ mobile_url }}</span>
+                        <button class="btn-copy-chip" onclick="copyDirectLink()">Copy Link</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. AUDIT LOG INTELLIGENCE MODULE -->
+        <div class="panel-box audit-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    RECORDED INCIDENTS & EVIDENCE AUDIT LOG
+                </div>
+                <div class="audit-actions">
+                    <input type="text" class="search-input" id="tableSearch" placeholder="Search defects..."
+                        oninput="handleSearch()">
+                    <button class="filter-btn active" onclick="applyFilter('ALL', this)">All</button>
+                    <button class="filter-btn" onclick="applyFilter('CRITICAL', this)">Critical</button>
+                    <button class="filter-btn" onclick="applyFilter('MODERATE', this)">Moderate</button>
+                    <button class="filter-btn" onclick="applyFilter('MINOR', this)">Minor</button>
+                    <button class="btn-export" onclick="exportCSV()">Export CSV</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Snapshot</th>
+                            <th>Category</th>
+                            <th>Defect Type</th>
+                            <th>Priority Rating</th>
+                            <th>Confidence</th>
+                            <th>Detected Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auditTableBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--text-dim); padding: 22px;">
+                                Camera Offline. Scan QR code and tap <b>Start Stream</b> on your phone to begin live
+                                inspection.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- 6. EVIDENCE INSPECTOR MODAL -->
+    <div class="modal-shade" id="inspectorModal" onclick="closeInspector()">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modalHeading">Defect Evidence Inspection</h3>
+                <button class="action-btn" onclick="closeInspector()">✕</button>
+            </div>
+            <div class="modal-body">
+                <img id="modalImage" src="" alt="Defect Evidence Capture">
+            </div>
+            <div class="modal-footer">
+                <span id="modalMetaInfo">Official GramVision AI Verification Capture</span>
+                <a id="modalDownloadBtn" href="#" download class="action-btn" style="text-decoration:none;">Download
+                    Snapshot</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. REAL-TIME CONTROLLER SCRIPT (DISCONNECT AWARE) -->
+    <script>
+        let cachedIncidents = [];
+        let activeSeverityFilter = 'ALL';
+        let searchQuery = '';
+
+        // Live Clock
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clockDisplay').innerText = now.toLocaleTimeString() + ' IST';
+        }, 1000);
+
+        // Copy Stream Link
+        function copyDirectLink() {
+            const url = document.getElementById("linkDisplay").innerText;
+            navigator.clipboard.writeText(url).then(() => {
+                const btn = document.querySelector(".btn-copy-chip");
+                btn.innerText = "Copied!";
+                btn.style.background = "var(--cyan-bright)";
+                btn.style.color = "#000";
+                setTimeout(() => {
+                    btn.innerText = "Copy Link";
+                    btn.style.background = "";
+                    btn.style.color = "";
+                }, 1800);
+            });
+        }
+
+        // FULLSCREEN CONTROLLER (ROBUST MULTI-VENDOR API)
+        function toggleFullscreen() {
+            const canvas = document.getElementById("videoCanvas");
+            const isFs = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement;
+
+            if (!isFs) {
+                if (canvas.requestFullscreen) canvas.requestFullscreen();
+                else if (canvas.webkitRequestFullscreen) canvas.webkitRequestFullscreen();
+                else if (canvas.mozRequestFullScreen) canvas.mozRequestFullScreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+        }
+
+        function handleFullscreenChange() {
+            const isFs = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement;
+            const icon = document.getElementById("fsIcon");
+            const label = document.getElementById("fsLabel");
+            const btn = document.getElementById("btnFsToggle");
+
+            if (isFs) {
+                icon.innerText = "✕";
+                label.innerText = "Exit";
+                btn.style.background = "var(--rose-bright)";
+                btn.style.borderColor = "var(--rose-bright)";
+            } else {
+                icon.innerText = "⛶";
+                label.innerText = "Fullscreen";
+                btn.style.background = "";
+                btn.style.borderColor = "";
+            }
+        }
+
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+        function applyFilter(filter, el) {
+            activeSeverityFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            el.classList.add('active');
+            renderAuditTable();
+        }
+
+        function handleSearch() {
+            searchQuery = document.getElementById("tableSearch").value.toLowerCase();
+            renderAuditTable();
+        }
+
+        function openInspector(imgUrl, title) {
+            document.getElementById("modalImage").src = imgUrl;
+            document.getElementById("modalHeading").innerText = title;
+            document.getElementById("modalDownloadBtn").href = imgUrl;
+            document.getElementById("inspectorModal").style.display = "flex";
+        }
+
+        function closeInspector() {
+            document.getElementById("inspectorModal").style.display = "none";
+        }
+
+        function exportCSV() {
+            if (!cachedIncidents || cachedIncidents.length === 0) {
+                alert("No active inspection incidents to export.");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,ID,Category,Label,Severity,Confidence,Timestamp\n";
+            cachedIncidents.forEach(inc => {
+                const row = [
+                    inc.id || "",
+                    inc.category,
+                    `"${inc.label}"`,
+                    inc.severity,
+                    Math.round(inc.confidence * 100) + "%",
+                    new Date(inc.created_at).toISOString()
+                ].join(",");
+                csvContent += row + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `GramVision_Inspection_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // TELEMETRY SYNC (DISCONNECT AWARE)
+        async function syncTelemetry() {
+            try {
+                // 1. Fetch live metrics
+                const statsRes = await fetch("/api/stats");
+                if (statsRes.ok) {
+                    const stats = await statsRes.json();
+
+                    const isStreaming = stats.is_streaming === true;
+                    const statusChip = document.querySelector(".status-chip");
+                    const beacon = document.querySelector(".radar-beacon");
+                    const scanLine = document.querySelector(".laser-scan-line");
+
+                    if (isStreaming) {
+                        statusChip.style.background = "rgba(16, 185, 129, 0.12)";
+                        statusChip.style.borderColor = "rgba(16, 185, 129, 0.4)";
+                        statusChip.style.color = "var(--emerald-bright)";
+                        beacon.style.background = "var(--emerald-bright)";
+                        beacon.style.boxShadow = "0 0 10px var(--emerald-bright)";
+                        statusChip.querySelector("span:last-child").innerText = `STREAMING [${stats.active_session_id}]`;
+                        if (scanLine) scanLine.style.display = "block";
+                    } else {
+                        // Offline state: amber/gray styling
+                        statusChip.style.background = "rgba(245, 158, 11, 0.1)";
+                        statusChip.style.borderColor = "rgba(245, 158, 11, 0.25)";
+                        statusChip.style.color = "var(--amber-bright)";
+                        beacon.style.background = "var(--amber-bright)";
+                        beacon.style.boxShadow = "0 0 8px var(--amber-bright)";
+                        statusChip.querySelector("span:last-child").innerText = "STANDBY — CAMERA OFFLINE";
+                        if (scanLine) scanLine.style.display = "none";
+                    }
+
+                    // Apply counter values (Strict 0 when offline)
+                    document.getElementById("kpiTotal").innerText = stats.total_incidents || 0;
+                    document.getElementById("kpiCritical").innerText = stats.critical_count || 0;
+                    document.getElementById("kpiModerate").innerText = stats.moderate_count || 0;
+                    document.getElementById("kpiMinor").innerText = stats.minor_count || 0;
+                }
+
+                // 2. Fetch live incidents (Empty when offline)
+                const incRes = await fetch("/api/incidents");
+                if (incRes.ok) {
+                    cachedIncidents = await incRes.json();
+                    renderAuditTable();
+                }
+            } catch (err) {
+                console.error("Telemetry sync error:", err);
+            }
+        }
+
+        // Render Table
+        function renderAuditTable() {
+            const tbody = document.getElementById("auditTableBody");
+
+            if (!cachedIncidents || cachedIncidents.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--text-dim); padding: 22px;">
+                            Camera Offline. Scan QR code and tap <b>Start Stream</b> on your phone to begin live inspection.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            let filtered = cachedIncidents;
+
+            if (activeSeverityFilter !== 'ALL') {
+                filtered = filtered.filter(item => item.severity.toUpperCase().includes(activeSeverityFilter));
+            }
+
+            if (searchQuery.trim() !== '') {
+                filtered = filtered.filter(item =>
+                    item.label.toLowerCase().includes(searchQuery) ||
+                    item.category.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-dim); padding:16px;">No incidents matching current criteria.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = "";
+            filtered.slice(0, 25).forEach(item => {
+                const tr = document.createElement("tr");
+
+                let pillClass = "pill-min";
+                const sUpper = item.severity.toUpperCase();
+                if (sUpper.includes("CRIT")) pillClass = "pill-crit";
+                else if (sUpper.includes("MOD")) pillClass = "pill-mod";
+
+                const timeStr = new Date(item.created_at).toLocaleTimeString();
+                const photoUrl = `/captures/${item.evidence_path}`;
+                const confPercent = Math.round(item.confidence * 100);
+
+                tr.innerHTML = `
+                    <td>
+                        <img src="${photoUrl}" class="thumb-box" alt="Snapshot"
+                             onclick="openInspector('${photoUrl}', '${item.label} [${item.severity}] — ${timeStr}')">
+                    </td>
+                    <td style="color: var(--text-dim); text-transform: capitalize;">${item.category.replace('_', ' ')}</td>
+                    <td><strong style="color: var(--text-pure);">${item.label}</strong></td>
+                    <td><span class="badge-pill ${pillClass}">${item.severity}</span></td>
+                    <td>
+                        <span class="meter-bar"><span class="meter-fill" style="width: ${confPercent}%;"></span></span>
+                        <span style="font-family: monospace; font-size: 0.72rem; color: var(--cyan-bright); font-weight: 700;">${confPercent}%</span>
+                    </td>
+                    <td style="color: var(--text-dim); font-family: 'SF Mono', monospace; font-size: 0.72rem;">${timeStr}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        setInterval(syncTelemetry, 1800);
+        syncTelemetry();
+    </script>
+</body>
+
+</html>
